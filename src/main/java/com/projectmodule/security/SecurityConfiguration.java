@@ -221,6 +221,32 @@ public class SecurityConfiguration {
         return http.build();
     }
 
+    /**
+     * {@code GET /.well-known/workeasy360-sso}: the public sign-in compatibility document WorkEasy360 automatic
+     * setup reads (platform ADR-074). Its own chain, like back-channel logout: no session is created or read, no
+     * sign-in or entitlement applies, every answer is {@code Cache-Control: no-store}. Nothing in it is secret.
+     */
+    @Bean
+    @Order(Ordered.HIGHEST_PRECEDENCE + 1)
+    public SecurityFilterChain compatibilityDocumentFilterChain(HttpSecurity http) throws Exception {
+        http
+                .securityMatcher(com.projectmodule.security.web.CompatibilityDocumentController.PATH)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .securityContext(context -> context
+                        .securityContextRepository(new RequestAttributeSecurityContextRepository()))
+                .requestCache(cache -> cache.disable())
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.disable())
+                .logout(logout -> logout.disable())
+                .headers(headers -> headers
+                        .cacheControl(HeadersConfigurer.CacheControlConfig::disable)
+                        .referrerPolicy(referrer -> referrer
+                                .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN)))
+                .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
+                .addFilterBefore(new NoStoreFilter(), HeaderWriterFilter.class);
+        return http.build();
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,

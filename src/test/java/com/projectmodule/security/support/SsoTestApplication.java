@@ -12,6 +12,7 @@ import com.projectmodule.security.backchannel.ReceivedLogoutTokens;
 import com.projectmodule.security.backchannel.SignInRecords;
 import com.projectmodule.security.identity.FederatedIdentityStore;
 import com.projectmodule.security.web.AuthController;
+import com.projectmodule.security.web.CompatibilityDocumentController;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -47,7 +48,7 @@ import org.springframework.web.bind.annotation.RestController;
         HibernateJpaAutoConfiguration.class, JpaRepositoriesAutoConfiguration.class, FlywayAutoConfiguration.class})
 @Import({SecurityConfiguration.class, ApiConfiguration.class, RequestContextConfiguration.class,
         GlobalExceptionHandler.class, AuthController.class, DashboardController.class,
-        BackchannelLogoutController.class, SsoTestApplication.InMemoryIdentities.class,
+        BackchannelLogoutController.class, CompatibilityDocumentController.class, SsoTestApplication.InMemoryIdentities.class,
         SsoTestApplication.InMemoryReceivedLogoutTokens.class, SsoTestApplication.InMemorySignInRecords.class,
         SsoTestApplication.Probe.class})
 public class SsoTestApplication {
