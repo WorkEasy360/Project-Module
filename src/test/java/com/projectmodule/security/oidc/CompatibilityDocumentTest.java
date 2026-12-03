@@ -33,7 +33,7 @@ class CompatibilityDocumentTest {
                 "https://ops.example.test/api/auth/callback/workeasy360",
                 ec ? TestClientKeys.EC_KEY_ID : TestClientKeys.RSA_KEY_ID,
                 (ec ? TestClientKeys.EC_FILE : TestClientKeys.RSA_FILE).toString(), null,
-                "easy_project", "https://ops.example.test/", Duration.ofHours(1), Duration.ofSeconds(10));
+                "easy_project", "https://ops.example.test/", Duration.ofHours(1), Duration.ofSeconds(10), "member", null);
     }
 
     @Test

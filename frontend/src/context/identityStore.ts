@@ -20,6 +20,11 @@ export interface Identity {
   name?: string
   /** How this person signed in. Set by `useIdentity()`; never stored. */
   provider?: 'password' | 'workeasy360'
+  /**
+   * A Workeasy360 sign-in's role in its organization, from the session. (An email account's role is on its
+   * entry in the people list.)
+   */
+  workspaceRole?: 'ADMIN' | 'MEMBER'
 }
 
 const STORAGE_KEY = 'projectmodule.identity'

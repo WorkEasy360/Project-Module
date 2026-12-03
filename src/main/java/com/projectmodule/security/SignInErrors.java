@@ -101,6 +101,9 @@ public final class SignInErrors {
                     if (WRONG_PRODUCT.equals(error.getErrorCode())) {
                         return WRONG_PRODUCT;
                     }
+                    if (IdTokenDecoderFactory.EMAIL_UNVERIFIED.equals(error.getErrorCode())) {
+                        return IdTokenDecoderFactory.EMAIL_UNVERIFIED;
+                    }
                 }
             }
         }

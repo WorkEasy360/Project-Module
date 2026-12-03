@@ -8,10 +8,11 @@ import { authApi, type Session } from '../../api/auth'
 import { ApiError } from '../../api/client'
 import { toUserMessage } from '../../api/errorMessage'
 import { safeNextRoute, workeasy360StartUrl } from '../../api/session'
-import { ssoErrorMessage } from '../../api/sessionMessages'
+import { ssoErrorMessage, storeFixes } from '../../api/sessionMessages'
 import { useSignInOptions } from '../../api/signInOptions'
 import { Icon, type IconName } from '../../components/common/Icon'
 import { LoadingState } from '../../components/common/LoadingState'
+import { Workeasy360StoreLink } from '../../components/common/Workeasy360StoreLink'
 import { BRAND_NAME, BrandMark, BrandName, OperationsBadge } from '../../components/layout/Brand'
 import '../../styles/signin.css'
 import '../../styles/ops.css'
@@ -360,11 +361,7 @@ function EmailSignIn({
                     : <>Manage projects, tasks and teams<br />in one place.</>}
         </p>
 
-        {ssoError && (
-          <div className="banner banner-error" role="alert">
-            {ssoErrorMessage(ssoError)}
-          </div>
-        )}
+        {ssoError && <SsoErrorBanner code={ssoError} />}
 
         {error && (
           <div className="banner banner-error" role="alert">
@@ -606,11 +603,7 @@ function Workeasy360OnlySignIn() {
           <StillSignedIn ssoError={ssoError} next={next} />
         ) : (
           <>
-            {ssoError && (
-              <div className="banner banner-error" role="alert">
-                {ssoErrorMessage(ssoError)}
-              </div>
-            )}
+            {ssoError && <SsoErrorBanner code={ssoError} />}
             {!ssoError && loadError && (
               <div className="banner banner-error" role="alert">
                 {loadError}
@@ -641,14 +634,30 @@ function Workeasy360OnlySignIn() {
   )
 }
 
+/**
+ * Why a Workeasy360 sign-in did not complete. "No subscription" and "no seat" (`not_entitled`, `no_seat`) are
+ * fixed in the WorkEasy360 Store, so those link to it.
+ */
+function SsoErrorBanner({ code }: { code: string }) {
+  return (
+    <div className="banner banner-error" role="alert">
+      {ssoErrorMessage(code)}
+      {storeFixes(code) && (
+        <>
+          {' '}
+          <Workeasy360StoreLink className="si-store-link" />
+        </>
+      )}
+    </div>
+  )
+}
+
 /** A Workeasy360 sign-in failed, but the person is still signed in (to their previous organization). */
 function StillSignedIn({ ssoError, next }: { ssoError: string; next: string }) {
   const signOuts = useSignOutActions()
   return (
     <>
-      <div className="banner banner-error" role="alert">
-        {ssoErrorMessage(ssoError)}
-      </div>
+      <SsoErrorBanner code={ssoError} />
       <div className="si-sso-panel">
         <h3 className="si-sso-title">You are still signed in</h3>
         <p className="si-sso-text">

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useSession } from '../../context/SessionContext'
 import { toUserMessage } from '../../api/errorMessage'
+import { storeFixes } from '../../api/sessionMessages'
+import { Workeasy360StoreLink } from '../common/Workeasy360StoreLink'
 import type { AccessProblem } from '../../context/sessionStore'
 import { BrandMark } from './Sidebar'
 import '../../styles/signin.css'
@@ -8,13 +10,15 @@ import '../../styles/signin.css'
 /**
  * Full-screen replacement for the app when the organization's Easy Project access has ended or
  * cannot be confirmed. "Try again" drops the notice and re-checks the session; the app then
- * remounts and reloads its data, and this screen returns if the server still says no.
+ * remounts and reloads its data, and this screen returns if the server still says no. When the
+ * reason is "no subscription" or "no seat" it also links to the WorkEasy360 Store, where that is fixed.
  */
 export function AccessEndedScreen({ problem }: { problem: AccessProblem }) {
   const { dismissAccessProblem, refresh, signOut } = useSession()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const unverified = problem.code === 'workeasy360_access_unverified'
+  const offerStore = problem.code === 'workeasy360_access_ended' && storeFixes(problem.reason)
 
   async function tryAgain() {
     setBusy(true)
@@ -60,6 +64,11 @@ export function AccessEndedScreen({ problem }: { problem: AccessProblem }) {
               Sign out
             </button>
           </div>
+          {offerStore && (
+            <p className="si-access-store">
+              <Workeasy360StoreLink className="si-store-link" />
+            </p>
+          )}
         </div>
       </section>
     </div>

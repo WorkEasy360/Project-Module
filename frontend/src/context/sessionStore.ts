@@ -10,6 +10,9 @@
 
 export type SessionStatus = 'loading' | 'authenticated' | 'unauthenticated'
 
+/** Easy Project's roles (the same values as an email account's `workspaceRole`). */
+export type SessionRole = 'ADMIN' | 'MEMBER'
+
 export interface SessionUser {
   id: string
   email: string | null
@@ -29,6 +32,11 @@ export interface SessionState {
   status: SessionStatus
   user: SessionUser | null
   organization: { id: string } | null
+  /**
+   * The person's role in this organization, decided by the server when their membership was created: the
+   * organization's first person to sign in is ADMIN, anyone else what WorkEasy360's product_role maps to.
+   */
+  workspaceRole: SessionRole
   /** True when signing out may also end the Workeasy360 session (offered as a second option). */
   workeasy360SignOut: boolean
   accessProblem: AccessProblem | null
@@ -39,6 +47,8 @@ export interface SessionState {
 export interface SessionPayload {
   user: SessionUser
   organization: { id: string }
+  /** MEMBER when not given. */
+  workspaceRole?: SessionRole
   workeasy360SignOut: boolean
 }
 
@@ -46,6 +56,7 @@ const INITIAL: SessionState = {
   status: 'loading',
   user: null,
   organization: null,
+  workspaceRole: 'MEMBER',
   workeasy360SignOut: false,
   accessProblem: null,
   loadError: null,
@@ -73,6 +84,7 @@ export function setAuthenticated(payload: SessionPayload): void {
     status: 'authenticated',
     user: payload.user,
     organization: payload.organization,
+    workspaceRole: payload.workspaceRole === 'ADMIN' ? 'ADMIN' : 'MEMBER',
     workeasy360SignOut: payload.workeasy360SignOut,
     // A fresh, successful session check supersedes an earlier access problem only when the caller
     // clears it explicitly (see clearAccessProblem) — keep it so the screen does not flicker away.

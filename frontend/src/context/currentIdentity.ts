@@ -27,6 +27,7 @@ function workeasy360Identity(session: SessionState): Identity | null {
     email: session.user.email ?? undefined,
     name: session.user.name ?? undefined,
     provider: 'workeasy360',
+    workspaceRole: session.workspaceRole,
   }
 }
 
@@ -38,7 +39,8 @@ function sameIdentity(a: Identity | null, b: Identity | null): boolean {
     a.token === b.token &&
     a.email === b.email &&
     a.name === b.name &&
-    a.provider === b.provider
+    a.provider === b.provider &&
+    a.workspaceRole === b.workspaceRole
   )
 }
 

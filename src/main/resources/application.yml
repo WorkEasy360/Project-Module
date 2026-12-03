@@ -112,7 +112,11 @@ projectmodule:
 # Sign in with Workeasy360 (docs/workeasy360-sso.md), alongside email sign-in. Environment variables
 # WORKEASY360_ISSUER, WORKEASY360_CLIENT_ID, WORKEASY360_REDIRECT_URI, WORKEASY360_KEY_ID,
 # WORKEASY360_PRIVATE_KEY_FILE (or WORKEASY360_PRIVATE_KEY), WORKEASY360_PRODUCT_CODE,
-# WORKEASY360_POST_LOGOUT_REDIRECT_URI and WORKEASY360_SIGN_IN_MODE bind to the properties below. Nothing
+# WORKEASY360_POST_LOGOUT_REDIRECT_URI and WORKEASY360_SIGN_IN_MODE bind to the properties below, as do
+# WORKEASY360_DEFAULT_ROLE (member, viewer or admin: the role of a new member whose ID token has no known
+# product_role; default member), WORKEASY360_SCOPES (default "openid email profile organization"; openid and
+# organization are always asked for) and WORKEASY360_STORE_URL (the WorkEasy360 Store the "no subscription"
+# and "no seat" messages link to; default https://workeasy360.com). Nothing
 # about the provider is defaulted here on purpose: with none of the required ones Workeasy360 sign-in is
 # off, and outside the local and test profiles the application refuses to start with only some of them.
 workeasy360:

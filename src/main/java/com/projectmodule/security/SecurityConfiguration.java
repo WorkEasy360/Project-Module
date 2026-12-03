@@ -12,6 +12,8 @@ import com.projectmodule.security.entitlement.EntitlementClient;
 import com.projectmodule.security.entitlement.EntitlementFilter;
 import com.projectmodule.security.entitlement.EntitlementService;
 import com.projectmodule.security.identity.FederatedIdentityStore;
+import com.projectmodule.security.identity.ProductRoles;
+import com.projectmodule.security.identity.Workeasy360Memberships;
 import com.projectmodule.security.oidc.AuthorizationRequestResolver;
 import com.projectmodule.security.oidc.IdTokenDecoderFactory;
 import com.projectmodule.security.oidc.PendingFlowRepository;
@@ -253,6 +255,7 @@ public class SecurityConfiguration {
             Workeasy360Properties properties,
             Workeasy360Provider provider,
             FederatedIdentityStore identities,
+            Workeasy360Memberships memberships,
             EntitlementService entitlements,
             ProblemResponses problems,
             Clock clock,
@@ -340,7 +343,8 @@ public class SecurityConfiguration {
                         .tokenEndpoint(token -> token.accessTokenResponseClient(tokenClient(providerHttp, provider)))
                         .userInfoEndpoint(userInfo -> userInfo
                                 // The ID token carries everything; the userinfo endpoint is never called.
-                                .oidcUserService(new Workeasy360OidcUserService(identities))
+                                .oidcUserService(new Workeasy360OidcUserService(identities, memberships,
+                                        new ProductRoles(properties.defaultRole())))
                                 // A non-OIDC registration cannot sign anyone in here.
                                 .userService(request -> {
                                     throw new OAuth2AuthenticationException(new OAuth2Error("refused"));

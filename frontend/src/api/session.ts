@@ -60,6 +60,7 @@ interface SessionResponse {
   authenticated?: boolean
   user?: { id: string; email?: string | null; name?: string | null }
   organization?: { id: string }
+  workspaceRole?: string
   workeasy360SignOut?: boolean
 }
 
@@ -78,6 +79,8 @@ export async function loadSession(): Promise<void> {
     const payload: SessionPayload = {
       user: { id: data.user.id, email: data.user.email ?? null, name: data.user.name ?? null },
       organization: { id: data.organization.id },
+      // Anything but ADMIN is the least privileged role.
+      workspaceRole: data.workspaceRole === 'ADMIN' ? 'ADMIN' : 'MEMBER',
       workeasy360SignOut: data.workeasy360SignOut === true,
     }
     // There is a session: "started automatically a moment ago and still no session" no longer holds.

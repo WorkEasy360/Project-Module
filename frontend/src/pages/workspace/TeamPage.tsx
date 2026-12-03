@@ -26,7 +26,7 @@ const INTRO: Record<TeamSection, { title: string; text: string }> = {
 
 /** V3 Team: Members, Teams and Invitations, one page per sidebar link. */
 export function TeamPage({ section }: { section: TeamSection }) {
-  const { isAdmin } = usePeople()
+  const { canManageAccounts } = usePeople()
   const location = useLocation()
   // Home's "Invite Member" opens Team with the invite form already open.
   const [inviteOpen, setInviteOpen] = useState(() => Boolean((location.state as { invite?: boolean } | null)?.invite))
@@ -40,7 +40,7 @@ export function TeamPage({ section }: { section: TeamSection }) {
           <h1>{intro.title}</h1>
           <p>{intro.text}</p>
         </div>
-        {isAdmin && section !== 'teams' && (
+        {canManageAccounts && section !== 'teams' && (
           <div className="ops-head-actions">
             <button type="button" className="ops-primary" onClick={() => setInviteOpen(true)}>
               <Icon name="userPlus" size={22} /> Invite Member
@@ -53,7 +53,7 @@ export function TeamPage({ section }: { section: TeamSection }) {
       {section === 'teams' && <TeamsComingSoon />}
       {section === 'invitations' && <InvitationsView refreshKey={refreshKey} onChanged={() => setRefreshKey((k) => k + 1)} />}
 
-      {inviteOpen && isAdmin && (
+      {inviteOpen && canManageAccounts && (
         <InviteDialog onClose={() => setInviteOpen(false)} onInvited={() => setRefreshKey((k) => k + 1)} />
       )}
     </div>
@@ -96,8 +96,8 @@ function MembersView({ refreshKey }: { refreshKey: number }) {
   const { identity } = useIdentity()
   // A Workeasy360 sign-in has no email workspace to administer here: its people are managed in Workeasy360.
   const workeasy360 = identity?.provider === 'workeasy360'
-  const { people, isAdmin } = usePeople()
-  const invitations = useAsyncData(() => (isAdmin ? workspaceApi.invitations() : Promise.resolve([] as Invitation[])), [isAdmin, refreshKey])
+  const { people, canManageAccounts } = usePeople()
+  const invitations = useAsyncData(() => (canManageAccounts ? workspaceApi.invitations() : Promise.resolve([] as Invitation[])), [canManageAccounts, refreshKey])
   const [query, setQuery] = useState('')
   const [role, setRole] = useState('')
   const [status, setStatus] = useState('')
@@ -150,7 +150,7 @@ function MembersView({ refreshKey }: { refreshKey: number }) {
       <section className="ops-stats ops-stats-3" aria-label="Member counts">
         <Tile icon="team" tone="green" label="Members" value={people.length} />
         <Tile icon="crown" tone="purple" label="Admins" value={admins} />
-        <Tile icon="mail" tone="orange" label="Invited, not joined" value={isAdmin ? invitedCount : '—'} to={isAdmin ? '/team/invitations' : undefined} />
+        <Tile icon="mail" tone="orange" label="Invited, not joined" value={canManageAccounts ? invitedCount : '—'} to={canManageAccounts ? '/team/invitations' : undefined} />
       </section>
 
       <div className="ops-filters ops-filters-3" role="search" aria-label="Find members">
@@ -175,13 +175,13 @@ function MembersView({ refreshKey }: { refreshKey: number }) {
                 <th>Operations Access</th>
                 <th>Status</th>
                 <th>Teams</th>
-                {isAdmin && <th className="ops-th-actions">Actions</th>}
+                {canManageAccounts && <th className="ops-th-actions">Actions</th>}
               </tr>
             </thead>
             <tbody>
               {shown.length === 0 && (
                 <tr>
-                  <td colSpan={isAdmin ? 7 : 6} className="ops-empty">
+                  <td colSpan={canManageAccounts ? 7 : 6} className="ops-empty">
                     {rows.length === 0
                       ? workeasy360
                         ? 'You signed in with Workeasy360: the people in your organization are managed in Workeasy360. Add a teammate to a project from its Members tab.'
@@ -217,7 +217,7 @@ function MembersView({ refreshKey }: { refreshKey: number }) {
                     {r.expiresAt && <span className="ops-cell-note">until {formatDate(r.expiresAt)}</span>}
                   </td>
                   <td className="ops-muted">—</td>
-                  {isAdmin && (
+                  {canManageAccounts && (
                     <td className="ops-actions">
                       {r.id && r.id !== identity?.userId && (
                         <button type="button" className="ops-link-btn" onClick={() => createResetLink(r.id as string, r.email)}>
@@ -285,15 +285,20 @@ function TeamsComingSoon() {
 
 /** Invitations that are still waiting (admins only): send again or withdraw. */
 function InvitationsView({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
-  const { isAdmin } = usePeople()
-  const invitations = useAsyncData(() => (isAdmin ? workspaceApi.invitations() : Promise.resolve([] as Invitation[])), [isAdmin, refreshKey])
+  const { identity } = useIdentity()
+  const { canManageAccounts } = usePeople()
+  const invitations = useAsyncData(() => (canManageAccounts ? workspaceApi.invitations() : Promise.resolve([] as Invitation[])), [canManageAccounts, refreshKey])
   const [resend, setResend] = useState<Invitation | null>(null)
   const [withdraw, setWithdraw] = useState<Invitation | null>(null)
 
-  if (!isAdmin) {
+  if (!canManageAccounts) {
     return (
       <section className="ops-card">
-        <p className="ops-empty">Only workspace admins can see and manage invitations.</p>
+        <p className="ops-empty">
+          {identity?.provider === 'workeasy360'
+            ? 'You signed in with Workeasy360: invitations to your organization are managed in Workeasy360.'
+            : 'Only workspace admins can see and manage invitations.'}
+        </p>
       </section>
     )
   }

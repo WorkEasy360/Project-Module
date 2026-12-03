@@ -132,7 +132,7 @@ class StalledServerTest extends SsoFlowTestBase {
     void staleDocumentServesWhileRefreshing() throws Exception {
         Workeasy360Properties properties = new Workeasy360Properties(FAKE.issuer(), FakeWorkeasy360.CLIENT_ID,
                 FakeWorkeasy360.REDIRECT_URI, TestClientKeys.RSA_KEY_ID, TestClientKeys.RSA_FILE.toString(), null,
-                "easy_project", null, Duration.ofHours(1), Duration.ofSeconds(2));
+                "easy_project", null, Duration.ofHours(1), Duration.ofSeconds(2), "member", null);
         MovableClock clock = new MovableClock();
         Workeasy360Provider fresh = new Workeasy360Provider(properties,
                 new ProviderHttp(properties.httpTimeout(), new ObjectMapper()), clock);

@@ -70,6 +70,16 @@ describe('TeamPage', () => {
     expect(workspaceApi.invitations).not.toHaveBeenCalled()
   })
 
+  it('a Workeasy360 admin still cannot invite or see invitations: they are managed in Workeasy360', async () => {
+    setIdentity(null)
+    signInAs(ME, { name: 'Manoj Kumar', workspaceRole: 'ADMIN' })
+    vi.mocked(workspaceApi.people).mockResolvedValue([])
+    renderTeam('invitations')
+    expect(await screen.findByText(/invitations to your organization are managed in Workeasy360/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Invite Member/ })).not.toBeInTheDocument()
+    expect(workspaceApi.invitations).not.toHaveBeenCalled()
+  })
+
   it('Members lists joined people with role and status, plus invited people for admins', async () => {
     renderTeam('members')
     expect(await screen.findByText('Amit Singh')).toBeInTheDocument()

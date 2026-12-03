@@ -100,6 +100,9 @@ port 5000, so `SERVER_PORT` must be `5000` (Spring maps it to `server.port`).
 | `WORKEASY360_PRIVATE_KEY_FILE` / `WORKEASY360_PRIVATE_KEY` | **For Workeasy360 sign-in (one of them).** The PEM private key matching the registered public key; the variable form accepts literal backslash-n for newlines. Keep it out of the repository and the workflow. |
 | `WORKEASY360_POST_LOGOUT_REDIRECT_URI` | Optional. `https://ops.workeasy360.com/`; enables "Sign out of Easy Project and Workeasy360". |
 | `WORKEASY360_SIGN_IN_MODE` | Optional. `sso_optional` (default; register the product `sso_optional` with `login_url` = the sign-in page) or `sso_only` (Workeasy360 is the only way in; needs the five settings above, and refuses new email sign-ins). |
+| `WORKEASY360_DEFAULT_ROLE` | Optional. The role of a new Workeasy360 member whose ID token has no known `product_role`: `member` (default), `viewer` or `admin`. Anything else stops the start when Workeasy360 sign-in is configured. |
+| `WORKEASY360_SCOPES` | Optional. Default `openid email profile organization`; `openid` and `organization` are always asked for. |
+| `WORKEASY360_STORE_URL` | Optional. The WorkEasy360 Store linked from the "no subscription" and "no seat" messages. Default `https://workeasy360.com`. |
 | `PROJECTMODULE_SESSION_IDLE_TIMEOUT` | Optional. Session idle timeout, default `8h`. |
 | `PROJECTMODULE_CORS_ALLOWED_ORIGINS` | **Not needed for this deployment.** The UI is served from the same origin as the API, so the browser makes no cross-origin request and no CORS exchange occurs. The default (the local Vite ports) exists for `npm run dev`. Set this only if a frontend is ever hosted on a different origin. |
 

@@ -37,7 +37,8 @@ import org.springframework.web.client.RestTemplate;
  *   <li>{@code aud} is this client id and nothing else; {@code iss} is the configured issuer exactly;
  *   <li>{@code exp}, {@code nbf} and {@code iat} with 30 seconds of leeway;
  *   <li>{@code typ} is {@code id_token} (an access token is not an identity assertion), {@code jti} is
- *       present, {@code organization_id} is present, {@code product_code} is this product's;
+ *       present, {@code organization_id} is present, {@code product_code} is this product's,
+ *       {@code email_verified} is {@code true};
  *   <li>the nonce is checked by Spring's OIDC provider against the request.
  * </ol>
  *
@@ -47,6 +48,7 @@ public class IdTokenDecoderFactory implements JwtDecoderFactory<ClientRegistrati
 
     static final Duration LEEWAY = Duration.ofSeconds(30);
     public static final String WRONG_PRODUCT = "wrong_product";
+    public static final String EMAIL_UNVERIFIED = "email_unverified";
     public static final String INVALID_ID_TOKEN = "invalid_id_token";
 
     private final String productCode;
@@ -157,6 +159,11 @@ public class IdTokenDecoderFactory implements JwtDecoderFactory<ClientRegistrati
             }
             if (!productCode.equals(token.getClaimAsString("product_code"))) {
                 return failure(WRONG_PRODUCT, "product_code is not this product");
+            }
+            // Exactly true: absent, false or anything else is refused (OIDC's claim converter has already
+            // turned a "true"/"false" string into a boolean).
+            if (!Boolean.TRUE.equals(token.getClaims().get("email_verified"))) {
+                return failure(EMAIL_UNVERIFIED, "email_verified is not true");
             }
             return OAuth2TokenValidatorResult.success();
         }

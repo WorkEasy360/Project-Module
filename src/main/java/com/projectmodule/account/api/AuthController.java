@@ -77,6 +77,12 @@ public class AuthController {
      * configured here; empty when there is nowhere to send it.
      */
     private final String workeasy360SignInUrl;
+    /**
+     * The WorkEasy360 Store, where an organization starts a trial, buys Easy Project or adds seats
+     * ({@code WORKEASY360_STORE_URL}). The sign-in page and the "access has ended" page link to it when the
+     * answer was not entitled or no seat.
+     */
+    private final String workeasy360StoreUrl;
 
     public AuthController(AccountApplicationService accountApplicationService,
                           WorkspaceApplicationService workspaceApplicationService,
@@ -87,10 +93,12 @@ public class AuthController {
                           LegacyHandoverService legacyHandoverService,
                           ObjectProvider<SignInOptions> signInOptions,
                           com.projectmodule.account.application.AvatarService avatarService,
-                          @org.springframework.beans.factory.annotation.Value("${projectmodule.auth.workeasy360-sign-in-url:}") String workeasy360SignInUrl) {
+                          @org.springframework.beans.factory.annotation.Value("${projectmodule.auth.workeasy360-sign-in-url:}") String workeasy360SignInUrl,
+                          @org.springframework.beans.factory.annotation.Value("${workeasy360.store-url:https://workeasy360.com}") String workeasy360StoreUrl) {
         this.legacyHandoverService = legacyHandoverService;
         this.signInOptions = signInOptions;
         this.workeasy360SignInUrl = workeasy360SignInUrl;
+        this.workeasy360StoreUrl = workeasy360StoreUrl;
         this.avatarService = avatarService;
         this.passwordApplicationService = passwordApplicationService;
         this.googleSignInService = googleSignInService;
@@ -104,6 +112,7 @@ public class AuthController {
      * What the sign-in page should offer. Public: it holds no secret. {@code workeasy360} says whether
      * "Continue with Workeasy360" is offered and whether it is the only way in ({@link SignInOptions});
      * without it, {@code workeasy360SignInUrl} is where the page's WorkEasy360 button goes, if anywhere.
+     * {@code workeasy360StoreUrl} is the WorkEasy360 Store, for the "no subscription" and "no seat" messages.
      */
     @GetMapping("/config")
     public Map<String, Object> config() {
@@ -111,7 +120,7 @@ public class AuthController {
                 () -> new SignInOptions(false, SignInOptions.SSO_OPTIONAL));
         return Map.of("googleClientId", googleSignInService.clientId(), "emailEnabled", emailPort.isEnabled(),
                 "legacyHandover", legacyHandoverService.isEnabled(), "workeasy360", options.describe(),
-                "workeasy360SignInUrl", workeasy360SignInUrl);
+                "workeasy360SignInUrl", workeasy360SignInUrl, "workeasy360StoreUrl", workeasy360StoreUrl);
     }
 
     /** Moves an earlier sign-in onto an email and password, keeping all of its work. */

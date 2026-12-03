@@ -95,6 +95,8 @@ public final class FakeWorkeasy360 {
         public String nonce;
         public String jti = UUID.randomUUID().toString();
         public String email = "person@example.com";
+        /** As Workeasy360 always sends it for a product sign-in; the product refuses anything but true. */
+        public Object emailVerified = Boolean.TRUE;
         public String name = "Pat Person";
         public Integer aal = 1;
         public Instant authTime = Instant.now();
@@ -568,6 +570,7 @@ public final class FakeWorkeasy360 {
         put(claims, spec, "aal", spec.aal);
         put(claims, spec, "auth_time", spec.authTime == null ? null : spec.authTime.getEpochSecond());
         put(claims, spec, "email", spec.email);
+        put(claims, spec, "email_verified", spec.emailVerified);
         put(claims, spec, "name", spec.name);
         spec.extra.forEach(claims::claim);
         return sign(claims.build(), spec.signing, spec.useEc, null, null);

@@ -24,7 +24,7 @@ class Workeasy360ConfigurationCheckTest {
     private static Workeasy360Properties properties(String issuer, String clientId, String redirect, String keyId,
                                                     String keyFile, String key) {
         return new Workeasy360Properties(issuer, clientId, redirect, keyId, keyFile, key, "easy_project", null,
-                Duration.ofHours(1), Duration.ofSeconds(10));
+                Duration.ofHours(1), Duration.ofSeconds(10), "member", null);
     }
 
     private static Workeasy360Properties complete() {
@@ -99,7 +99,7 @@ class Workeasy360ConfigurationCheckTest {
     @DisplayName("only an optional setting (the post-logout URI) still counts as a half-configured deployment")
     void optionalSettingAloneIsHalfConfigured() {
         Workeasy360Properties onlyPostLogout = new Workeasy360Properties(null, null, null, null, null, null,
-                "easy_project", "https://ops.workeasy360.com/", Duration.ofHours(1), Duration.ofSeconds(10));
+                "easy_project", "https://ops.workeasy360.com/", Duration.ofHours(1), Duration.ofSeconds(10), "member", null);
         assertThatThrownBy(() -> check(onlyPostLogout, "production"))
                 .isInstanceOf(Workeasy360ConfigurationException.class)
                 .hasMessageContaining("partly configured");
@@ -167,7 +167,7 @@ class Workeasy360ConfigurationCheckTest {
     void signOutOffered() {
         assertThat(complete().signOutOfWorkeasy360Offered()).isFalse();
         Workeasy360Properties with = new Workeasy360Properties("https://i", "c", "https://r", "k", "f", null,
-                "easy_project", "https://ops.workeasy360.com/", Duration.ofHours(1), Duration.ofSeconds(10));
+                "easy_project", "https://ops.workeasy360.com/", Duration.ofHours(1), Duration.ofSeconds(10), "member", null);
         assertThat(with.signOutOfWorkeasy360Offered()).isTrue();
     }
 
@@ -216,6 +216,67 @@ class Workeasy360ConfigurationCheckTest {
         new ApplicationContextRunner().withUserConfiguration(CheckConfiguration.class)
                 .withInitializer(ctx -> ctx.getEnvironment().setActiveProfiles("local"))
                 .run(context -> assertThat(context).hasNotFailed());
+    }
+
+    private static Workeasy360Properties completeWith(String defaultRole, String scopes) {
+        Workeasy360Properties c = complete();
+        return new Workeasy360Properties(c.issuer(), c.clientId(), c.redirectUri(), c.keyId(), c.privateKeyFile(),
+                null, "easy_project", null, Duration.ofHours(1), Duration.ofSeconds(10), defaultRole, scopes);
+    }
+
+    @Test
+    @DisplayName("WORKEASY360_DEFAULT_ROLE must be member, viewer or admin: a typo stops a non-local start")
+    void defaultRole() {
+        assertThatCode(() -> check(completeWith("member", null), "production")).doesNotThrowAnyException();
+        assertThatCode(() -> check(completeWith("Viewer", null), "production")).doesNotThrowAnyException();
+        assertThatCode(() -> check(completeWith("admin", null), "production")).doesNotThrowAnyException();
+        assertThatCode(() -> check(completeWith(null, null), "production")).doesNotThrowAnyException();
+        for (String wrong : new String[] {"owner", "super_admin", "memebr", "is_superuser"}) {
+            assertThatThrownBy(() -> check(completeWith(wrong, null), "production"))
+                    .as(wrong)
+                    .isInstanceOf(Workeasy360ConfigurationException.class)
+                    .hasMessageContaining("WORKEASY360_DEFAULT_ROLE")
+                    .hasMessageNotContaining(wrong);
+        }
+        assertThatCode(() -> check(completeWith("owner", null), "local")).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("WORKEASY360_SCOPES: spaces or commas, no duplicates, and openid and organization are always asked for")
+    void scopes() {
+        assertThat(completeWith("member", null).scopeList()).containsExactly("openid", "email", "profile", "organization");
+        assertThat(completeWith("member", "openid email profile organization").scopeList())
+                .containsExactly("openid", "email", "profile", "organization");
+        assertThat(completeWith("member", "email, profile").scopeList())
+                .containsExactly("openid", "email", "profile", "organization");
+        assertThat(completeWith("member", " organization  openid openid ").scopeList())
+                .containsExactly("openid", "organization");
+    }
+
+    @Test
+    @DisplayName("in a real application context: WORKEASY360_DEFAULT_ROLE and WORKEASY360_SCOPES bind, with defaults")
+    void roleAndScopesBind() {
+        String[] complete = {
+                "workeasy360.issuer=https://app.workeasy360.com",
+                "workeasy360.client-id=c",
+                "workeasy360.redirect-uri=https://ops.workeasy360.com/api/auth/callback/workeasy360",
+                "workeasy360.key-id=k",
+                "workeasy360.private-key-file=" + TestClientKeys.RSA_FILE.toString().replace("\\", "/")};
+        new ApplicationContextRunner().withUserConfiguration(CheckConfiguration.class)
+                .withPropertyValues(complete)
+                .run(context -> {
+                    Workeasy360Properties bound = context.getBean(Workeasy360Properties.class);
+                    assertThat(bound.defaultRole()).isEqualTo("member");
+                    assertThat(bound.scopeList()).containsExactly("openid", "email", "profile", "organization");
+                });
+        new ApplicationContextRunner().withUserConfiguration(CheckConfiguration.class)
+                .withPropertyValues(complete)
+                .withPropertyValues("workeasy360.default-role=viewer", "workeasy360.scopes=openid email organization")
+                .run(context -> {
+                    Workeasy360Properties bound = context.getBean(Workeasy360Properties.class);
+                    assertThat(bound.defaultRole()).isEqualTo("viewer");
+                    assertThat(bound.scopeList()).containsExactly("openid", "email", "organization");
+                });
     }
 
     private static Throwable rootOf(Throwable failure) {

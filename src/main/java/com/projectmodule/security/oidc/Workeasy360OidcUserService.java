@@ -1,9 +1,12 @@
 package com.projectmodule.security.oidc;
 
+import com.projectmodule.account.domain.WorkspaceRole;
 import com.projectmodule.common.identity.ExternalUserId;
 import com.projectmodule.security.SignInErrors;
 import com.projectmodule.security.Workeasy360Principal;
 import com.projectmodule.security.identity.FederatedIdentityStore;
+import com.projectmodule.security.identity.ProductRoles;
+import com.projectmodule.security.identity.Workeasy360Memberships;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -31,7 +34,10 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  *   <li>binds the sign-in to the organization the launcher named: if the start asked for organization A
  *       and the token says B, the sign-in is refused ({@code wrong_organization});
  *   <li>maps (issuer, sub) to the internal user id (creating the mapping on a first sign-in); the
- *       organization is the token's {@code organization_id}.
+ *       organization is the token's {@code organization_id};
+ *   <li>joins the person to that organization's tenant ({@link Workeasy360Memberships}): the first person to
+ *       sign in for the organization creates it and is {@code ADMIN}; anyone else gets the role their
+ *       {@code product_role} claim maps to ({@link ProductRoles}), once, when the membership is created.
  * </ol>
  *
  * Because this runs inside the authentication step, a refusal here means no session exists afterwards.
@@ -39,11 +45,18 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 public class Workeasy360OidcUserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
 
     private static final Logger log = LoggerFactory.getLogger(Workeasy360OidcUserService.class);
+    /** The ID token claim carrying the person's role for this product (platform ADR-078). */
+    static final String PRODUCT_ROLE = "product_role";
 
     private final FederatedIdentityStore identities;
+    private final Workeasy360Memberships memberships;
+    private final ProductRoles roles;
 
-    public Workeasy360OidcUserService(FederatedIdentityStore identities) {
+    public Workeasy360OidcUserService(FederatedIdentityStore identities, Workeasy360Memberships memberships,
+                                      ProductRoles roles) {
         this.identities = identities;
+        this.memberships = memberships;
+        this.roles = roles;
     }
 
     /** What a successful sign-in produced: the verified token plus the principal to keep in the session. */
@@ -105,9 +118,19 @@ public class Workeasy360OidcUserService implements OAuth2UserService<OidcUserReq
             log.error("workeasy360.identity_store_failed type={}", exception.getClass().getSimpleName());
             throw failure(Workeasy360Provider.UNAVAILABLE);
         }
+        // The role is read from product_role only; organization_roles is never consulted.
+        Object productRole = token.getClaim(PRODUCT_ROLE);
+        WorkspaceRole role;
+        try {
+            role = memberships.join(tokenOrganization, userId.value(), roles.forClaim(productRole),
+                    ProductRoles.accepted(productRole).orElse(null));
+        } catch (RuntimeException exception) {
+            log.error("workeasy360.membership_store_failed type={}", exception.getClass().getSimpleName());
+            throw failure(Workeasy360Provider.UNAVAILABLE);
+        }
         Workeasy360Principal principal = new Workeasy360Principal(
                 userId.value(), tokenOrganization, issuer, token.getSubject(),
-                clip(token.getEmail(), 320), clip(token.getFullName(), 200), aal(token), authTime(token));
+                clip(token.getEmail(), 320), clip(token.getFullName(), 200), aal(token), authTime(token), role);
         String next = started.getAttribute(AuthorizationRequestResolver.ATTR_NEXT);
         return new SignedInUser(token, principal, next == null ? NextPath.HOME : next);
     }

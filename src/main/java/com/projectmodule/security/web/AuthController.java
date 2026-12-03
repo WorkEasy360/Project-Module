@@ -56,6 +56,8 @@ public class AuthController {
         response.put("authenticated", true);
         response.put("user", user);
         response.put("organization", Map.of("id", principal.organizationId()));
+        // The role in this organization, set when the membership was created (ADR-078).
+        response.put("workspaceRole", principal.workspaceRole().name());
         response.put("workeasy360SignOut", properties.signOutOfWorkeasy360Offered());
         return response;
     }

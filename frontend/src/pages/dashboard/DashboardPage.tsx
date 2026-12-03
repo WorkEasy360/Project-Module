@@ -34,7 +34,7 @@ function greetingName(identity: Identity | null): string {
  */
 export function DashboardPage() {
   const { identity } = useIdentity()
-  const { isAdmin } = usePeople()
+  const { isAdmin, canManageAccounts } = usePeople()
   const navigate = useNavigate()
   const [createProjectOpen, setCreateProjectOpen] = useState(false)
   const [activityOpen, setActivityOpen] = useState(false)
@@ -130,7 +130,7 @@ export function DashboardPage() {
               <Icon name="folder" size={34} />
               Create Project
             </button>
-            {isAdmin && (
+            {canManageAccounts && (
               <button type="button" className="ops-quick-btn tone-purple" onClick={() => navigate('/team', { state: { invite: true } })}>
                 <Icon name="userPlus" size={34} />
                 Invite Member

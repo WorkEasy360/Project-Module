@@ -1,5 +1,6 @@
 package com.projectmodule.security.support;
 
+import com.projectmodule.account.domain.WorkspaceRole;
 import com.projectmodule.common.api.GlobalExceptionHandler;
 import com.projectmodule.common.context.RequestContext;
 import com.projectmodule.common.identity.ExternalUserId;
@@ -11,12 +12,14 @@ import com.projectmodule.security.backchannel.BackchannelLogoutController;
 import com.projectmodule.security.backchannel.ReceivedLogoutTokens;
 import com.projectmodule.security.backchannel.SignInRecords;
 import com.projectmodule.security.identity.FederatedIdentityStore;
+import com.projectmodule.security.identity.Workeasy360Memberships;
 import com.projectmodule.security.web.AuthController;
 import com.projectmodule.security.web.CompatibilityDocumentController;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -50,7 +53,7 @@ import org.springframework.web.bind.annotation.RestController;
         GlobalExceptionHandler.class, AuthController.class, DashboardController.class,
         BackchannelLogoutController.class, CompatibilityDocumentController.class, SsoTestApplication.InMemoryIdentities.class,
         SsoTestApplication.InMemoryReceivedLogoutTokens.class, SsoTestApplication.InMemorySignInRecords.class,
-        SsoTestApplication.Probe.class})
+        SsoTestApplication.InMemoryMemberships.class, SsoTestApplication.Probe.class})
 public class SsoTestApplication {
 
     /** Same mapping rule as the PostgreSQL store, held in memory. */
@@ -84,6 +87,51 @@ public class SsoTestApplication {
 
         public void clear() {
             byIdentity.clear();
+        }
+    }
+
+    /**
+     * Same rules as the PostgreSQL store ({@code JdbcWorkeasy360Memberships}), held in memory: the first person
+     * to sign in for an organization creates its tenant and is ADMIN; anyone else gets {@code roleIfNew}, once.
+     */
+    public static class InMemoryMemberships implements Workeasy360Memberships {
+
+        private final Map<UUID, UUID> creators = new ConcurrentHashMap<>();
+        private final Map<String, WorkspaceRole> roles = new ConcurrentHashMap<>();
+        private final Map<String, String> productRoles = new ConcurrentHashMap<>();
+
+        @Override
+        public synchronized WorkspaceRole join(UUID organizationId, UUID userId, WorkspaceRole roleIfNew,
+                                               String productRole) {
+            boolean creator = creators.putIfAbsent(organizationId, userId) == null;
+            String key = organizationId + "|" + userId;
+            if (!roles.containsKey(key)) {
+                roles.put(key, creator ? WorkspaceRole.ADMIN : roleIfNew);
+                if (productRole != null) {
+                    productRoles.put(key, productRole);
+                }
+            }
+            return roles.get(key);
+        }
+
+        @Override
+        public Optional<WorkspaceRole> roleOf(UUID organizationId, UUID userId) {
+            return Optional.ofNullable(roles.get(organizationId + "|" + userId));
+        }
+
+        /** The product_role claim accepted when the membership was created, if any. */
+        public Optional<String> productRoleOf(UUID organizationId, UUID userId) {
+            return Optional.ofNullable(productRoles.get(organizationId + "|" + userId));
+        }
+
+        public Optional<UUID> creatorOf(UUID organizationId) {
+            return Optional.ofNullable(creators.get(organizationId));
+        }
+
+        public void clear() {
+            creators.clear();
+            roles.clear();
+            productRoles.clear();
         }
     }
 

@@ -18,6 +18,16 @@ export interface SignInOptions {
   workeasy360: boolean
   /** Workeasy360 is the only way in: no email sign-in, and the app starts Workeasy360 sign-in by itself. */
   ssoOnly: boolean
+  /** The WorkEasy360 Store: the server's `workeasy360StoreUrl` when it is an https address, else the public site. */
+  storeUrl: string
+}
+
+/** Where the Store link goes when the server does not say (or says something that is not https). */
+export const DEFAULT_STORE_URL = 'https://workeasy360.com'
+
+function storeUrlOf(config: AuthConfig): string {
+  const url = config.workeasy360StoreUrl
+  return typeof url === 'string' && url.startsWith('https://') ? url : DEFAULT_STORE_URL
 }
 
 const NOT_OFFERED: AuthConfig = { googleClientId: '', emailEnabled: false }
@@ -25,7 +35,12 @@ const NOT_OFFERED: AuthConfig = { googleClientId: '', emailEnabled: false }
 export function toSignInOptions(config: AuthConfig | null | undefined): SignInOptions {
   const safe = config ?? NOT_OFFERED
   const workeasy360 = safe.workeasy360?.enabled === true
-  return { config: safe, workeasy360, ssoOnly: workeasy360 && safe.workeasy360?.signInMode === 'sso_only' }
+  return {
+    config: safe,
+    workeasy360,
+    ssoOnly: workeasy360 && safe.workeasy360?.signInMode === 'sso_only',
+    storeUrl: storeUrlOf(safe),
+  }
 }
 
 let current: SignInOptions | null = null

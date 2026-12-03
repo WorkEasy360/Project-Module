@@ -205,6 +205,8 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.legacyHandover").value(true))
                 .andExpect(jsonPath("$.workeasy360.enabled").value(false))
-                .andExpect(jsonPath("$.workeasy360.signInMode").value("sso_optional"));
+                .andExpect(jsonPath("$.workeasy360.signInMode").value("sso_optional"))
+                // Where the "no subscription" and "no seat" messages send people (WORKEASY360_STORE_URL).
+                .andExpect(jsonPath("$.workeasy360StoreUrl").value("https://workeasy360.com"));
     }
 }

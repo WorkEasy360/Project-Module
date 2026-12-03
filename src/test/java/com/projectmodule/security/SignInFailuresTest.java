@@ -64,6 +64,10 @@ class SignInFailuresTest extends SsoFlowTestBase {
                 token("issuer with a trailing slash", "refused", s -> s.issuer = s.issuer + "/"),
                 token("wrong product code", "wrong_product", s -> s.productCode = "easy_crm"),
                 token("no product code", "wrong_product", s -> s.omit.add("product_code")),
+                token("email not verified", "email_unverified", s -> s.emailVerified = false),
+                token("no email_verified", "email_unverified", s -> s.omit.add("email_verified")),
+                token("email_verified that is not a boolean", "email_unverified", s -> s.emailVerified = 1),
+                token("email_verified as the string \"false\"", "email_unverified", s -> s.emailVerified = "false"),
                 token("wrong nonce", "refused", s -> s.nonce = "not-the-nonce-we-sent"),
                 token("no nonce", "refused", s -> s.omit.add("nonce")),
                 token("expired token", "refused", s -> {

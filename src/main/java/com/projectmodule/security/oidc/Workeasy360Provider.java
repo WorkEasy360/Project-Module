@@ -45,8 +45,8 @@ import org.springframework.security.oauth2.core.OAuth2Error;
 public class Workeasy360Provider implements ClientRegistrationRepository {
 
     public static final String REGISTRATION_ID = "workeasy360";
-    /** Scopes requested at sign-in (registered for this client in Workeasy360). */
-    public static final List<String> SCOPES = List.of("openid", "email", "profile", "organization");
+    /** The default scopes asked for at sign-in ({@code WORKEASY360_SCOPES} replaces them; see {@link Workeasy360Properties#scopeList()}). */
+    public static final List<String> SCOPES = List.of(Workeasy360Properties.DEFAULT_SCOPES.split(" "));
     /** Error code carried by the exception when Workeasy360 cannot be reached or described itself oddly. */
     public static final String UNAVAILABLE = "unavailable";
 
@@ -263,7 +263,7 @@ public class Workeasy360Provider implements ClientRegistrationRepository {
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 // The registered callback, verbatim: never rebuilt from the request's Host.
                 .redirectUri(properties.redirectUri())
-                .scope(SCOPES)
+                .scope(properties.scopeList())
                 .userNameAttributeName("sub")
                 .build();
         return new Discovered(registration, java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(document)), now);

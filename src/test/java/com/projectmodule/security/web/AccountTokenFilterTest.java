@@ -5,6 +5,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.projectmodule.account.domain.WorkspaceRole;
 import com.projectmodule.common.context.AuthenticatedIdentity;
 import com.projectmodule.common.context.BearerTokenAuthenticator;
 import com.projectmodule.common.context.RequestContextHeaders;
@@ -130,7 +131,7 @@ class AccountTokenFilterTest {
     @DisplayName("a bearer token, valid or not, decides the request: a Workeasy360 session sent with it is not used")
     void bearerTokenWinsOverTheSession() throws Exception {
         Workeasy360Principal someoneElse = new Workeasy360Principal(UUID.randomUUID(), UUID.randomUUID(),
-                "https://accounts.workeasy360.com", "sub", null, null, 1, Instant.now());
+                "https://accounts.workeasy360.com", "sub", null, null, 1, Instant.now(), WorkspaceRole.MEMBER);
         SecurityContext loadedFromSession = SecurityContextHolder.createEmptyContext();
         loadedFromSession.setAuthentication(new Workeasy360Authentication(someoneElse));
         SecurityContextHolder.setContext(loadedFromSession);

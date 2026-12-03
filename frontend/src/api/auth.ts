@@ -28,6 +28,11 @@ export interface AuthConfig {
    * server (`PROJECTMODULE_AUTH_WORKEASY360_SIGN_IN_URL`); empty when there is nowhere to send it.
    */
   workeasy360SignInUrl?: string
+  /**
+   * The WorkEasy360 Store (`WORKEASY360_STORE_URL`), where an organization starts a trial, buys Easy Project or
+   * adds seats. Linked from the "no subscription" and "no seat" messages.
+   */
+  workeasy360StoreUrl?: string
 }
 
 export interface Session {

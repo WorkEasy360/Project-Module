@@ -2,6 +2,7 @@ package com.projectmodule.security.entitlement;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.projectmodule.account.domain.WorkspaceRole;
 import com.projectmodule.security.Workeasy360Principal;
 import com.projectmodule.security.entitlement.EntitlementClient.Answer;
 import com.projectmodule.security.entitlement.EntitlementService.Access;
@@ -105,7 +106,8 @@ class EntitlementServiceTest {
     private final Workeasy360Principal person = principal(UUID.randomUUID(), UUID.randomUUID().toString());
 
     private static Workeasy360Principal principal(UUID organization, String subject) {
-        return new Workeasy360Principal(UUID.randomUUID(), organization, "https://issuer", subject, null, null, 1, null);
+        return new Workeasy360Principal(UUID.randomUUID(), organization, "https://issuer", subject, null, null, 1, null,
+                WorkspaceRole.MEMBER);
     }
 
     @BeforeEach

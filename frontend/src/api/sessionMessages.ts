@@ -57,6 +57,16 @@ export const SSO_ERROR_MESSAGES: Record<string, string> = {
     'You signed in to a different organization than the one you chose. Start again from the Workeasy360 launcher.',
 }
 
+/**
+ * Sign-in failures and access-ended reasons the WorkEasy360 Store fixes (a subscription, a trial or a seat):
+ * the page that explains them also links to the Store. The two vocabularies use the same words for these.
+ */
+const STORE_FIXES = new Set(['not_entitled', 'no_seat'])
+
+export function storeFixes(code: string | null | undefined): boolean {
+  return typeof code === 'string' && STORE_FIXES.has(code)
+}
+
 export function ssoErrorMessage(code: string): string {
   return lookup(SSO_ERROR_MESSAGES, code) ?? SSO_ERROR_MESSAGES.refused
 }

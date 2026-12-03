@@ -1,5 +1,6 @@
 package com.projectmodule.security;
 
+import com.projectmodule.security.identity.ProductRoles;
 import com.projectmodule.security.oidc.ClientKey;
 import java.net.URI;
 import java.util.ArrayList;
@@ -83,6 +84,11 @@ public class Workeasy360ConfigurationCheck implements InitializingBean {
         if (!isAbsoluteHttps(properties.issuer()) || !isAbsoluteHttps(properties.redirectUri())) {
             throw new Workeasy360ConfigurationException(
                     "WORKEASY360_ISSUER and WORKEASY360_REDIRECT_URI must be absolute https URLs.", List.of());
+        }
+        if (ProductRoles.known(properties.defaultRole()).isEmpty()) {
+            // A typo would otherwise quietly become "member"; say so before anyone signs in.
+            throw new Workeasy360ConfigurationException(
+                    "WORKEASY360_DEFAULT_ROLE must be member, viewer or admin.", List.of());
         }
         try {
             ClientKey.parse(ClientKey.readPem(properties.privateKeyFile(), properties.privateKey()),

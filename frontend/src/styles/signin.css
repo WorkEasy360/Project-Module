@@ -459,6 +459,19 @@ a.si-submit {
   margin-top: 8px;
 }
 
+/* The way back to the WorkEasy360 Store ("no subscription", "no seat") */
+.si-store-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.si-access-store {
+  margin: 14px 0 0;
+  text-align: center;
+}
+
 /* Neutral screen while the session is being checked, and the read-only notice */
 .app-loading {
   min-height: 100vh;

@@ -178,6 +178,26 @@ describe('AppLayout guard and SessionProvider (Workeasy360 is the only way in)',
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
 
+  it.each([
+    ['not_entitled', true],
+    ['no_seat', true],
+    ['expired', false],
+    ['suspended', false],
+    ['membership_inactive', false],
+  ])('links to the WorkEasy360 Store when the Store fixes it (reason %s: %s)', (reason, offered) => {
+    setSignInModeForTest('sso_only', { workeasy360StoreUrl: 'https://store.workeasy360.test/easy_project' })
+    signInAs(ME, { orgId: ORG })
+    renderApp(false)
+    act(() => setAccessProblem(buildAccessProblem('workeasy360_access_ended', reason)))
+
+    const store = screen.queryByRole('link', { name: 'Go to the WorkEasy360 Store' })
+    if (offered) {
+      expect(store).toHaveAttribute('href', 'https://store.workeasy360.test/easy_project')
+    } else {
+      expect(store).not.toBeInTheDocument()
+    }
+  })
+
   it('says Workeasy360 cannot confirm access when the access check is unverified', () => {
     signInAs(ME, { orgId: ORG })
     renderApp(false)

@@ -23,6 +23,16 @@ describe('signInOptions: how this deployment signs people in', () => {
     expect(toSignInOptions(null)).toMatchObject({ workeasy360: false, ssoOnly: false })
   })
 
+  it.each([
+    ['https://store.workeasy360.com/easy_project', 'https://store.workeasy360.com/easy_project'],
+    [undefined, 'https://workeasy360.com'],
+    ['', 'https://workeasy360.com'],
+    ['http://store.workeasy360.com', 'https://workeasy360.com'],
+    ['javascript:alert(1)', 'https://workeasy360.com'],
+  ])('the WorkEasy360 Store link: server says %j -> %s (https only)', (workeasy360StoreUrl, expected) => {
+    expect(toSignInOptions({ googleClientId: '', emailEnabled: true, workeasy360StoreUrl }).storeUrl).toBe(expected)
+  })
+
   it('reads the configuration once per page; later loads share the answer', async () => {
     const config = vi.spyOn(authApi, 'config').mockResolvedValue({
       googleClientId: 'g',

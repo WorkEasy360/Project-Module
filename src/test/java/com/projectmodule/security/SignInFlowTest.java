@@ -99,6 +99,8 @@ class SignInFlowTest extends SsoFlowTestBase {
                 .andExpect(jsonPath("$.user.email").value("pat@example.com"))
                 .andExpect(jsonPath("$.user.name").value("Pat"))
                 .andExpect(jsonPath("$.organization.id").value(ORG))
+                // The first person to sign in for the organization created its tenant (ADR-078).
+                .andExpect(jsonPath("$.workspaceRole").value("ADMIN"))
                 .andExpect(jsonPath("$.workeasy360SignOut").value(true));
         assertThat(FAKE.userinfoCalls).as("the userinfo endpoint is never called").isZero();
         assertThat(FAKE.assertionProblems).isEmpty();

@@ -1,5 +1,6 @@
 package com.projectmodule.security;
 
+import com.projectmodule.account.domain.WorkspaceRole;
 import com.projectmodule.common.identity.ExternalUserId;
 import com.projectmodule.common.identity.OrganizationId;
 import java.io.Serializable;
@@ -21,6 +22,8 @@ import java.util.UUID;
  * @param name           profile data only, may be null
  * @param aal            authenticator assurance level reported by Workeasy360 (1 or 2)
  * @param authTime       when Workeasy360 authenticated the person, if it said
+ * @param workspaceRole  the person's Easy Project role in this organization, from the membership created at
+ *                       their first sign-in to it (ADR-078); {@code MEMBER} when not known
  */
 public record Workeasy360Principal(
         UUID userId,
@@ -30,9 +33,15 @@ public record Workeasy360Principal(
         String email,
         String name,
         int aal,
-        Instant authTime) implements Serializable {
+        Instant authTime,
+        WorkspaceRole workspaceRole) implements Serializable {
 
     private static final long serialVersionUID = 1L;
+
+    public Workeasy360Principal {
+        // A session saved before roles existed has none: it is the least privileged role.
+        workspaceRole = workspaceRole == null ? WorkspaceRole.MEMBER : workspaceRole;
+    }
 
     public ExternalUserId externalUserId() {
         return ExternalUserId.of(userId);

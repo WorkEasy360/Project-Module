@@ -62,6 +62,9 @@ public abstract class SsoFlowCommon {
     @Autowired
     protected SsoTestApplication.InMemoryIdentities identities;
 
+    @Autowired
+    protected SsoTestApplication.InMemoryMemberships memberships;
+
     @MockitoBean
     protected DashboardApplicationService dashboardService;
 
@@ -70,6 +73,7 @@ public abstract class SsoFlowCommon {
         FAKE.reset();
         entitlements.clear();
         identities.clear();
+        memberships.clear();
         provider.forgetDiscovery();
     }
 

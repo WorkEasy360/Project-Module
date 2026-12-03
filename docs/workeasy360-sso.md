@@ -59,7 +59,8 @@ Workeasy360 repository). The code is in `com.projectmodule.security`.
    unknown `kid`), algorithm restricted to `RS256` and `ES256` (never taken from the token), `iss` equal to
    the configured issuer, `aud` exactly this client id, `exp`/`nbf`/`iat` with 30 seconds of leeway, `typ`
    equal to `id_token`, `jti` present, the nonce, `organization_id` present, `product_code` equal to
-   `WORKEASY360_PRODUCT_CODE` (default `easy_project`). The userinfo endpoint is never called.
+   `WORKEASY360_PRODUCT_CODE` (default `easy_project`), `email_verified` exactly `true` (`email_unverified`
+   otherwise). The userinfo endpoint is never called.
 6. If the sign-in was started for a particular organization, the token's `organization_id` must be that
    organization (`wrong_organization` otherwise).
 7. The person is mapped to an internal user id (next section) and a **new** session is created. The session
@@ -175,8 +176,9 @@ restart) leaves the session and starts a sign-in for the page the person is on.
 | What is the internal user id (`ExternalUserId`) of a new (issuer, `sub`)? | `UUID(sub)` when `sub` is a UUID that is not already bound to **any** identity (of any issuer: the same `sub` under another issuer is another person) **and is not an email account's id** (`user_accounts.id`). Otherwise a new random UUID. Workeasy360's `sub` is its own user id - exactly what `X-User-Id` was always meant to carry - so every row written before sign-in existed keeps its owner, unless an email account already took that id (then the email account keeps it). |
 | Can an email account and a Workeasy360 account be the same person here? | Not automatically: **one user id, one credential holder.** A first Workeasy360 sign-in never adopts an email account's id, and the email hand-over of an earlier sign-in (`docs/project/33-AUTHENTICATION.md`) refuses an id a Workeasy360 identity holds. Both take the same transaction-scoped advisory lock on the id first (`UserIdOwnership`), so two first sign-ins on two instances cannot both win. Linking the two is a deliberate operator step, never something e-mail addresses decide. |
 | Does the same person always get the same user id? | Yes, for as long as the `federated_identities` row exists (`V22` migration; unique on (issuer, subject) and, globally, on user id). |
-| What is the organization? | The token's `organization_id` (Workeasy360's organization id is already the external organization id the schema stores). |
-| Are users or organizations created in a table here? | No. A Workeasy360 sign-in creates no `user_accounts` row and no organization: only the mapping above (email sign-in has its own `user_accounts`). Workspace administration (invitations, reset links) and the account endpoints (`/api/v1/auth/me`, change password) are email-account features: a Workeasy360 session gets `403 managed_in_workeasy360` from them. |
+| What is the organization? | The token's `organization_id` (Workeasy360's organization id is already the external organization id the schema stores). Each Workeasy360 organization is exactly one Easy Project tenant: every row and query is scoped to it, and a session is pinned to the organization it signed in to, so a sign-in for organization X can never read organization Y (not even the same person's, and not by sending identity headers). |
+| Are users or organizations created in a table here? | A Workeasy360 sign-in creates no `user_accounts` row. The first sign-in for an organization records its tenant in `workeasy360_tenants` (with who created it), and each person's first sign-in to it records their membership and role in `workeasy360_memberships` (`V25`). Workspace administration (invitations, reset links, renaming the workspace) and the account endpoints (`/api/v1/auth/me`, change password) are email-account features: a Workeasy360 session gets `403 managed_in_workeasy360` from them. |
+| What role does a person get? (platform ADR-078) | Decided **once**, when the membership is created, and not re-synced at later sign-ins. The person whose sign-in created the tenant is `ADMIN`, whatever the token says. Anyone else gets the role their ID token's `product_role` maps to: `admin` is `ADMIN`; `member` and `viewer` are `MEMBER` (Easy Project has no read-only workspace role). The claim is accepted only when it matches `^[a-z][a-z0-9_]{1,31}$`; absent, malformed and unknown values (`owner` and `super_admin` included) are `WORKEASY360_DEFAULT_ROLE` (default `member`). `organization_roles` is never read, and Easy Project has no platform-wide right for a claim to reach. The role is in `GET /api/auth/session` as `workspaceRole`: an `ADMIN` is shown as Admin and sees the whole team's projects on the dashboard. People, invitations and the workspace name stay managed in Workeasy360. |
 | Who may do what inside a project? | Unchanged: project membership roles (`OWNER`, `MANAGER`, `MEMBER`, `VIEWER`). Signing in grants no project access. |
 | Two sign-ins at once for a new person? | The unique constraint lets one win; the other reads its row. |
 
@@ -226,6 +228,13 @@ A platform operator does this once per environment (see the Workeasy360 product 
    (it adds a credential and keeps the old one), deploy the new private key and key id, then revoke the old
    credential in Workeasy360.
 
+**Automatic setup (platform ADR-074, section 3).** A deployment with all five settings serves its public facts
+at `https://ops.workeasy360.com/.well-known/workeasy360-sso` (schema `workeasy360-sso/1`): the product code,
+client id, issuer, redirect, post-logout and back-channel logout URIs, and the **public** key only (`jwks`). With
+`?challenge=<32-128 base64url characters>` it adds a `proof`: a JWS typed `w360-sso-setup+jwt`, audience
+`<issuer>/sso-setup`, signed with the private key and valid for 120 seconds. That is how the Super Admin console
+proves that whoever controls the domain holds the key. The private key is never published.
+
 ## Configuration
 
 All settings are environment variables.
@@ -241,6 +250,9 @@ All settings are environment variables.
 | `WORKEASY360_PRODUCT_CODE` | no | The `product_code` the ID token must carry. Default `easy_project`. |
 | `WORKEASY360_POST_LOGOUT_REDIRECT_URI` | no | `https://ops.workeasy360.com/`. When set, "Sign out of Easy Project and Workeasy360" is offered. Must be registered for the client. |
 | `WORKEASY360_SIGN_IN_MODE` | no | `sso_optional` (default) or `sso_only`; see the table at the top. Anything else stops the start. |
+| `WORKEASY360_DEFAULT_ROLE` | no | The role of a new member whose ID token has no known `product_role`: `member` (default), `viewer` (also `MEMBER`) or `admin`. Anything else stops the start (when Workeasy360 sign-in is configured). It applies to memberships created after it is set; existing ones keep their role. |
+| `WORKEASY360_SCOPES` | no | The scopes asked for, separated by spaces or commas. Default `openid email profile organization`; `openid` and `organization` (which puts `organization_id` in the token) are always included. |
+| `WORKEASY360_STORE_URL` | no | The WorkEasy360 Store, linked from the "no subscription" (`not_entitled`) and "no seat" (`no_seat`) messages on the sign-in page and the access-ended page. Default `https://workeasy360.com`; only an https address is used. |
 | `PROJECTMODULE_SESSION_IDLE_TIMEOUT` | no | Idle timeout of the session. Default `8h`. |
 | `PROJECTMODULE_SESSION_COOKIE_SECURE` | no | `true` by default. The `local` profile sets it to `false` (plain http). |
 
@@ -622,6 +634,10 @@ A failed sign-in redirects to `/#/sign-in?sso_error=<code>` and creates no sessi
 | Token endpoint `invalid_grant` (expired or reused code, PKCE mismatch); any invalid ID token (signature, audience, issuer, expiry, nonce, type, missing claims); any other provider error | `refused` |
 | ID token for another product | `wrong_product` |
 | Launched for organization A, token for organization B | `wrong_organization` |
+| ID token whose `email_verified` is not `true` (false, absent or not a boolean) | `email_unverified` |
+
+`not_entitled` and `no_seat` (here, and as the `reason` of `workeasy360_access_ended`) also link to the
+WorkEasy360 Store (`WORKEASY360_STORE_URL`), where a trial is started, Easy Project is bought or a seat is added.
 
 Logs carry the code and ids (`workeasy360.sign_in_failed code=...`, `workeasy360.sign_in user=... organization=...`),
 never an authorization code, token, state or nonce.
@@ -638,8 +654,9 @@ stays on one origin (`localhost:5173`) and the cookies and redirects work. The `
 
 ## Migrations
 
-The Workeasy360 tables are `V22__create_federated_identities.sql`, `V23__create_received_logout_tokens.sql` and
-`V24__create_signed_in_sessions.sql`. On the `workeasy360-sso` branch they were numbered V14-V16; they were
+The Workeasy360 tables are `V22__create_federated_identities.sql`, `V23__create_received_logout_tokens.sql`,
+`V24__create_signed_in_sessions.sql` and `V25__create_workeasy360_memberships.sql` (tenants and roles, ADR-078;
+additive only). On the `workeasy360-sso` branch they were numbered V14-V16; they were
 renumbered V19-V21 when the branch was first merged with `main`, whose own V14-V18 (email sign-in, invitations,
 daily work, collaboration and time tracking, the assistant) are already applied in production, and V22-V24 when
 `main` then gained its own V19-V21 (project customer tags and workspace settings, profile photos, and the

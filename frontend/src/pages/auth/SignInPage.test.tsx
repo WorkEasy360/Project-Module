@@ -7,6 +7,7 @@ import { IdentityProvider } from '../../context/IdentityContext'
 import { getIdentity, setIdentity } from '../../context/identityStore'
 import { authApi } from '../../api/auth'
 import { ApiError } from '../../api/client'
+import { setSignInModeForTest } from '../../test/session'
 
 vi.mock('../../api/auth', () => ({
   authApi: {
@@ -216,6 +217,35 @@ describe('SignInPage', () => {
     await fillSignIn()
     await userEvent.click(screen.getByRole('button', { name: /^create account/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent('An account with this email already exists')
+  })
+})
+
+describe('SignInPage after a failed Workeasy360 sign-in', () => {
+  beforeEach(() => setIdentity(null))
+  afterEach(() => {
+    setIdentity(null)
+    vi.clearAllMocks()
+  })
+
+  it.each([
+    ['not_entitled', 'does not have an Easy Project subscription', true],
+    ['no_seat', 'You do not have an Easy Project seat', true],
+    ['refused', 'Workeasy360 did not accept that sign-in', false],
+    ['email_unverified', 'Your email address is not verified in Workeasy360', false],
+  ])('sso_error=%s explains it (%s); the WorkEasy360 Store link: %s', async (code, text, offered) => {
+    // Off: the banner is the same either way, and this page needs no session provider then.
+    setSignInModeForTest('off', { workeasy360StoreUrl: 'https://store.workeasy360.test/easy_project' })
+    renderPage(0, `/sign-in?sso_error=${code}`)
+
+    const banner = await screen.findByRole('alert')
+    expect(banner).toHaveTextContent(text)
+    const store = screen.queryByRole('link', { name: 'Go to the WorkEasy360 Store' })
+    if (offered) {
+      expect(banner).toContainElement(store)
+      expect(store).toHaveAttribute('href', 'https://store.workeasy360.test/easy_project')
+    } else {
+      expect(store).not.toBeInTheDocument()
+    }
   })
 })
 
